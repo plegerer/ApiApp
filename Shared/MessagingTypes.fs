@@ -7,17 +7,17 @@ open Thoth.Json.Net
 // DOMAIN TYPES
 // ======================================================
 
-type UdpdateZvrCommand =
+type UpdateZvrCommand =
     { zvr : string }
 
-module UdpdateZvrCommand =
+module UpdateZvrCommand =
 
-    let encoder (x : UdpdateZvrCommand) =
+    let encoder (x : UpdateZvrCommand) =
         Encode.object
             [ "zvr", Encode.string x.zvr
               ]
 
-    let decoder : Decoder<UdpdateZvrCommand> =
+    let decoder : Decoder<UpdateZvrCommand> =
         Decode.object (fun get ->
             { zvr =
                 get.Required.Field "zvr" Decode.string
@@ -187,7 +187,7 @@ module ZvrUpdatePostedEvent =
 // ======================================================
 
 type Message =
-    | UdpdateZvrCommand of UdpdateZvrCommand
+    | UpdateZvrCommand of UpdateZvrCommand
     | GetDocIntelCommand of GetDocIntelCommand
     | ZvrUpdatePostedEvent of ZvrUpdatePostedEvent
 
@@ -195,8 +195,8 @@ module Message =
 
     let messageType =
         function
-        | UdpdateZvrCommand _ ->
-            "UdpdateZvrCommand"
+        | UpdateZvrCommand _ ->
+            "UpdateZvrCommand"
 
         | GetDocIntelCommand _ ->
             "GetDocIntelCommand"
@@ -206,8 +206,8 @@ module Message =
 
     let payloadEncoder =
         function
-        | UdpdateZvrCommand x ->
-            UdpdateZvrCommand.encoder x
+        | UpdateZvrCommand x ->
+            UpdateZvrCommand.encoder x
 
         | GetDocIntelCommand x ->
             GetDocIntelCommand.encoder x
@@ -219,9 +219,9 @@ module Message =
 
         match messageType with
 
-        | "UdpdateZvrCommand" ->
-            UdpdateZvrCommand.decoder
-            |> Decode.map UdpdateZvrCommand
+        | "UpdateZvrCommand" ->
+            UpdateZvrCommand.decoder
+            |> Decode.map UpdateZvrCommand
 
         | "GetDocIntelCommand" ->
             GetDocIntelCommand.decoder

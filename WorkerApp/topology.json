@@ -6,7 +6,7 @@
       "ArchiveContainer" : "update-zvr-command"
     },
     {
-      "Name" : "UdpdateZvrCommand",
+      "Name" : "UpdateZvrCommand",
       "IncomingQueue": "update-zvr-command",
       "OutgoingQueue": "get-doc-intel-command",
       "ArchiveContainer": "get-doc-intel-command"

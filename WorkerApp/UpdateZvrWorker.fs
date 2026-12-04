@@ -25,13 +25,13 @@ module processMessage =
 
     let payload envelope =
         match envelope.message with
-        | UdpdateZvrCommand m ->
+        | UpdateZvrCommand m ->
             Ok (envelope, m)
 
         | _ ->
             Error "Wrong Message Type"
 
-    let getZvr (envelope, command: UdpdateZvrCommand) =
+    let getZvr (envelope, command: UpdateZvrCommand) =
         Ok {
             envelope = envelope
             id = command.zvr
@@ -91,9 +91,9 @@ type Worker
     inherit BackgroundService()
     
     let topology = Topology.loadTopology (Path.Combine(AppContext.BaseDirectory, "topology.json"))
-    let queueName = Topology.getIncomingQueue "UdpdateZvrCommand" topology|> Option.defaultValue "error occurred or does not exists"
-    let containerName=Topology.getArchiveContainer "UdpdateZvrCommand" topology|> Option.defaultValue "error occurred or does not exists"
-    let outputQueueName = Topology.getOutgoingQueue "UdpdateZvrCommand" topology|> Option.defaultValue "error occurred or does not exists"
+    let queueName = Topology.getIncomingQueue "UpdateZvrCommand" topology|> Option.defaultValue "error occurred or does not exists"
+    let containerName=Topology.getArchiveContainer "UpdateZvrCommand" topology|> Option.defaultValue "error occurred or does not exists"
+    let outputQueueName = Topology.getOutgoingQueue "UpdateZvrCommand" topology|> Option.defaultValue "error occurred or does not exists"
 
     let sender =
         serviceBusClient.CreateSender outputQueueName

@@ -79,10 +79,11 @@ let createBatchHandler
                         task {
                             let id = getId item
                             if validate item then
+                                let serialized = serialize item
                                 let message =
-                                    ServiceBusMessage(serialize item)
+                                    ServiceBusMessage(serialized)
                                 do! sender.SendMessageAsync message
-                                do! writeBlob containerClient (DateTime.UtcNow.ToString() + "_" + id) (serialize item)
+                                do! writeBlob containerClient (DateTime.UtcNow.ToString() + "_" + id) serialized
                                 return
                                     { id = id
                                       status = "queued" }
@@ -130,7 +131,7 @@ let updateZvrDataHandler : HttpHandler =
                             causationId = None
                             createdAt = DateTime.UtcNow 
                             schemaVersion =1}
-                    message = UdpdateZvrCommand {zvr = i}
+                    message = UpdateZvrCommand {zvr = i}
                 }|>Envelope.encodeToString)
             queueName
             containerName
