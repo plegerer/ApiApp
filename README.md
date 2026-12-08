@@ -41,7 +41,7 @@ Nach erfolgreicher Erstellung sendet der Worker einen POST an `INVOICE_RESULT_UR
 { "zvr": "000000001", "year": 2027, "amount": 123.45, "success": true }
 ```
 
-Dies gilt auch für Entwürfe. Der Header `Idempotency-Key` identifiziert die Rückmeldung; `INVOICE_RESULT_KEY` wird als `X-API-KEY` mitgesendet und ist erforderlich. Die Nachrichten enthalten zusätzlich Rechnungs-ID und Entwurfs-/Finalisierungsstatus. Der Rückmelde-Endpunkt muss HTTP 2xx zurückgeben.
+Dies gilt auch für Entwürfe. Der Header `Idempotency-Key` identifiziert die Rückmeldung; `INVOICE_RESULT_KEY` wird als `X-API-KEY` mitgesendet und ist erforderlich. Die Nachrichten enthalten zusätzlich Rechnungs-ID und Entwurfs-/Finalisierungsstatus. Der Rückmelde-Endpunkt muss HTTP 2xx zurückgeben. Zwischen zwei Rückmelde-Aufrufen (auch Wiederholungen) liegt mindestens 1 Sekunde.
 
 ### Konfiguration
 

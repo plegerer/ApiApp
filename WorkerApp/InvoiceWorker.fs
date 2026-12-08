@@ -19,6 +19,9 @@ type Worker(logger : ILogger<Worker>, bus : ServiceBusClient, blobs : BlobServic
 
     let topology = Topology.loadTopology (Path.Combine(AppContext.BaseDirectory, "topology.json"))
     let http = new HttpClient()
+    let callbackMinInterval = TimeSpan.FromSeconds 1.0
+    // The callback processor handles one message at a time, so a plain timestamp is enough to space out POSTs, including redeliveries.
+    let mutable lastCallbackAt = DateTime.MinValue
     let queue name = Topology.getIncomingQueue name topology |> Option.defaultWith (fun () -> failwithf "Missing incoming queue for %s" name)
     let outgoing name = Topology.getOutgoingQueue name topology |> Option.defaultWith (fun () -> failwithf "Missing outgoing queue for %s" name)
     let archive name = Topology.getArchiveContainer name topology |> Option.defaultWith (fun () -> failwithf "Missing archive for %s" name) |> blobs.GetBlobContainerClient
@@ -68,6 +71,9 @@ type Worker(logger : ILogger<Worker>, bus : ServiceBusClient, blobs : BlobServic
             let key = Environment.GetEnvironmentVariable "INVOICE_RESULT_KEY"
             if String.IsNullOrWhiteSpace key then failwith "Missing INVOICE_RESULT_KEY"
             request.Headers.Add("X-API-KEY", key)
+            let wait = lastCallbackAt + callbackMinInterval - DateTime.UtcNow
+            if wait > TimeSpan.Zero then do! Task.Delay wait
+            lastCallbackAt <- DateTime.UtcNow
             let! response = http.SendAsync request
             use response = response
             let! responseBody = response.Content.ReadAsStringAsync()
