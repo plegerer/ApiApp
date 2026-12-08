@@ -18,6 +18,7 @@ Host.CreateDefaultBuilder()
 
         services.AddHostedService<ServiceBusUpdateZvrWorker.Worker>() |> ignore
         services.AddHostedService<ServiceBusGetDocIntelWorker.Worker>() |> ignore
+        services.AddHostedService<ServiceBusInvoiceWorker.Worker>() |> ignore
     )
     .Build()
     .Run()

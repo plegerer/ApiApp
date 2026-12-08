@@ -1,5 +1,6 @@
 {
   "Workers": [
+    { "Name": "InvoiceRequest", "OutgoingQueue": "upsert-invoice-customer-command", "ArchiveContainer": "upsert-invoice-customer-command" },
     {
       "Name" : "ZvrImportRequest",
       "OutgoingQueue": "update-zvr-command",

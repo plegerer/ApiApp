@@ -8,6 +8,8 @@
 
   <ItemGroup>
     <Compile Include="ZvrApi.fs" />
+    <Compile Include="FreeFinance.fs" />
+    <Compile Include="InvoiceWorker.fs" />
     <Compile Include="UpdateZvrWorker.fs" />
     <Compile Include="GetDocIntelWorker.fs" />
     <Compile Include="Program.fs" />

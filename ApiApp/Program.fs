@@ -13,6 +13,7 @@ open Shared.Messaging
 open Shared.Topology
 open System.Threading.Tasks
 open Azure.Storage.Blobs
+open Thoth.Json.Net
 
 
 
@@ -55,7 +56,7 @@ let createBatchHandler
     (getItems : 'Request -> 'Item list)
     (getId : 'Item -> string)
     (validate : 'Item -> bool)
-    (serialize : 'Item -> string)
+    (serialize : HttpContext -> 'Item -> string)
     (queueName : string)
     (containerName : string)
     : HttpHandler =
@@ -72,6 +73,7 @@ let createBatchHandler
                      >> Response.ofPlainText ex)
                         ctx
             | Ok request ->
+                let! _ = containerClient.CreateIfNotExistsAsync()
                 let! results =
                     request
                     |> getItems
@@ -79,11 +81,12 @@ let createBatchHandler
                         task {
                             let id = getId item
                             if validate item then
-                                let serialized = serialize item
+                                let serialized = serialize ctx item
                                 let message =
                                     ServiceBusMessage(serialized)
+                                let archiveId = Guid.NewGuid().ToString()
+                                do! writeBlob containerClient archiveId serialized
                                 do! sender.SendMessageAsync message
-                                do! writeBlob containerClient (DateTime.UtcNow.ToString() + "_" + id) serialized
                                 return
                                     { id = id
                                       status = "queued" }
@@ -123,7 +126,7 @@ let updateZvrDataHandler : HttpHandler =
             (fun r -> r.Zvrs)
             id
             ZvrImportRequest.isValidZvr
-            (fun i -> 
+            (fun _ i ->
                 {
                     meta ={
                             messageId = Guid.NewGuid().ToString()
@@ -136,11 +139,41 @@ let updateZvrDataHandler : HttpHandler =
             queueName
             containerName
 
+let invoiceHandler : HttpHandler =
+    let invoiceQueue = Topology.getOutgoingQueue "InvoiceRequest" topology |> Option.defaultWith (fun () -> failwith "Missing InvoiceRequest queue")
+    let invoiceArchive = Topology.getArchiveContainer "InvoiceRequest" topology |> Option.defaultWith (fun () -> failwith "Missing InvoiceRequest archive")
+    let validCustomer (customer : InvoiceCustomer) =
+        ([ customer.customerNumber; customer.zvr; customer.name; customer.street; customer.postalCode; customer.city; customer.country ]
+         |> List.forall (String.IsNullOrWhiteSpace >> not))
+        && customer.meldejahr >= 1 && customer.meldejahr <= 9999
+        && (customer.befreitBis |> Option.forall (fun year -> year >= 1 && year <= 9999))
+        && ([ customer.o; customer.ao; customer.a; customer.e; customer.j ] |> List.forall (fun count -> count >= 0))
+    let handler =
+        createBatchHandler
+            (Decode.fromString (Decode.list InvoiceCustomer.decoder))
+            id
+            (fun customer -> customer.customerNumber)
+            validCustomer
+            (fun ctx customer ->
+                let year = Int32.Parse(ctx.Request.Query.["year"].ToString())
+                let final = String.Equals(ctx.Request.Query.["final"].ToString(), "true", StringComparison.OrdinalIgnoreCase)
+                let now = DateTime.UtcNow
+                { meta = { messageId = Guid.NewGuid().ToString(); correlationId = Guid.NewGuid().ToString(); causationId = None; createdAt = now; schemaVersion = 1 }
+                  message = UpsertInvoiceCustomerCommand { year = year; final = final; customer = customer; customerUid = None; updatedCustomer = None; requestedAt = now } }
+                |> Envelope.encodeToString)
+            invoiceQueue
+            invoiceArchive
+    fun ctx ->
+        match Int32.TryParse(ctx.Request.Query.["year"].ToString()) with
+        | true, year when year >= 1 && year <= 9999 -> handler ctx
+        | _ -> (Response.withStatusCode 400 >> Response.ofPlainText "year must be an integer between 1 and 9999") ctx
+
 let wapp = builder.Build()
 
 wapp.UseRouting()
     .UseFalco([
         get "/" (Response.ofPlainText "Hello World!")
         post "/api/update-zvr" (apiKeyMiddleware updateZvrDataHandler)
+        post "/api/invoices" (apiKeyMiddleware invoiceHandler)
     ])
     .Run(Response.withStatusCode 404 >> Response.ofPlainText "Not found")

@@ -7,6 +7,129 @@ open Thoth.Json.Net
 // DOMAIN TYPES
 // ======================================================
 
+type InvoiceCustomer =
+    { customerNumber : string
+      zvr : string
+      officeFirstName : string option
+      officeLastName : string option
+      officeEmail : string option
+      name : string
+      street : string
+      postalCode : string
+      city : string
+      country : string
+      iban : string option
+      bic : string option
+      accountHolder : string option
+      o : int
+      ao : int
+      a : int
+      e : int
+      j : int
+      meldejahr : int
+      befreitBis : int option }
+
+module InvoiceCustomer =
+    let encoder (customer : InvoiceCustomer) =
+        Encode.object
+            [ "customerNumber", Encode.string customer.customerNumber
+              "zvr", Encode.string customer.zvr
+              "geschaeftstelle_vorname", Encode.option Encode.string customer.officeFirstName
+              "geschaeftstelle_nachname", Encode.option Encode.string customer.officeLastName
+              "geschaeftstelle_email", Encode.option Encode.string customer.officeEmail
+              "name", Encode.string customer.name
+              "street", Encode.string customer.street
+              "postalCode", Encode.string customer.postalCode
+              "city", Encode.string customer.city
+              "country", Encode.string customer.country
+              "iban", Encode.option Encode.string customer.iban
+              "bic", Encode.option Encode.string customer.bic
+              "accountHolder", Encode.option Encode.string customer.accountHolder
+              "o", Encode.int customer.o
+              "ao", Encode.int customer.ao
+              "a", Encode.int customer.a
+              "e", Encode.int customer.e
+              "j", Encode.int customer.j
+              "meldejahr", Encode.int customer.meldejahr
+              "befreit_bis", Encode.option Encode.int customer.befreitBis ]
+
+    let decoder : Decoder<InvoiceCustomer> =
+        Decode.object (fun get ->
+            { customerNumber = get.Required.Field "customerNumber" Decode.string
+              zvr = get.Required.Field "zvr" Decode.string
+              officeFirstName = get.Optional.Field "geschaeftstelle_vorname" Decode.string
+              officeLastName = get.Optional.Field "geschaeftstelle_nachname" Decode.string
+              officeEmail = get.Optional.Field "geschaeftstelle_email" Decode.string
+              name = get.Required.Field "name" Decode.string
+              street = get.Required.Field "street" Decode.string
+              postalCode = get.Required.Field "postalCode" Decode.string
+              city = get.Required.Field "city" Decode.string
+              country = get.Required.Field "country" Decode.string
+              iban = get.Optional.Field "iban" Decode.string
+              bic = get.Optional.Field "bic" Decode.string
+              accountHolder = get.Optional.Field "accountHolder" Decode.string
+              o = get.Required.Field "o" Decode.int
+              ao = get.Required.Field "ao" Decode.int
+              a = get.Required.Field "a" Decode.int
+              e = get.Required.Field "e" Decode.int
+              j = get.Required.Field "j" Decode.int
+              meldejahr = get.Required.Field "meldejahr" Decode.int
+              befreitBis = get.Optional.Field "befreit_bis" Decode.int })
+
+type InvoiceCommand =
+    { year : int; final : bool; customer : InvoiceCustomer; customerUid : string option; updatedCustomer : string option; requestedAt : DateTime }
+
+module InvoiceCommand =
+        let encoder (command : InvoiceCommand) =
+                Encode.object
+                        [ "year", Encode.int command.year;
+                            "final", Encode.bool command.final;
+                            "customer", InvoiceCustomer.encoder command.customer;
+                            "customerUid", Encode.option Encode.string command.customerUid;
+                            "updatedCustomer", Encode.option Encode.string command.updatedCustomer;
+                            "requestedAt", Encode.datetime command.requestedAt ]
+
+        let decoder : Decoder<InvoiceCommand> =
+                Decode.object (fun get ->
+                        { year = get.Required.Field "year" Decode.int;
+                            final = get.Required.Field "final" Decode.bool;
+                            customer = get.Required.Field "customer" InvoiceCustomer.decoder;
+                            customerUid = get.Optional.Field "customerUid" Decode.string;
+                            updatedCustomer = get.Optional.Field "updatedCustomer" Decode.string;
+                            requestedAt = get.Required.Field "requestedAt" Decode.datetimeUtc })
+
+type InvoicePostedEvent =
+    { zvr : string; year : int; amount : decimal; success : bool; invoiceUid : string; final : bool }
+
+module InvoicePostedEvent =
+    let encoder (event : InvoicePostedEvent) =
+        Encode.object [ "zvr", Encode.string event.zvr; "year", Encode.int event.year; "amount", Encode.decimal event.amount; "success", Encode.bool event.success; "invoiceUid", Encode.string event.invoiceUid; "final", Encode.bool event.final ]
+
+    let callbackEncoder (event : InvoicePostedEvent) =
+        Encode.object [ "zvr", Encode.string event.zvr; "year", Encode.int event.year; "amount", Encode.float (float event.amount); "success", Encode.bool event.success ]
+
+    let decoder : Decoder<InvoicePostedEvent> =
+        Decode.object (fun get ->
+            { zvr = get.Required.Field "zvr" Decode.string; year = get.Required.Field "year" Decode.int; amount = get.Required.Field "amount" Decode.decimal; success = get.Required.Field "success" Decode.bool; invoiceUid = get.Required.Field "invoiceUid" Decode.string; final = get.Required.Field "final" Decode.bool })
+
+type InvoiceResultPostedEvent =
+    { messageId : string; httpStatusCode : int; httpReasonPhrase : string; jsonResponse : string }
+
+module InvoiceResultPostedEvent =
+    let encoder (event : InvoiceResultPostedEvent) =
+        Encode.object
+            [ "messageId", Encode.string event.messageId
+              "httpStatusCode", Encode.int event.httpStatusCode
+              "httpReasonPhrase", Encode.string event.httpReasonPhrase
+              "jsonResponse", Encode.string event.jsonResponse ]
+
+    let decoder : Decoder<InvoiceResultPostedEvent> =
+        Decode.object (fun get ->
+            { messageId = get.Required.Field "messageId" Decode.string
+              httpStatusCode = get.Required.Field "httpStatusCode" Decode.int
+              httpReasonPhrase = get.Required.Field "httpReasonPhrase" Decode.string
+              jsonResponse = get.Required.Field "jsonResponse" Decode.string })
+
 type UpdateZvrCommand =
     { zvr : string }
 
@@ -190,6 +313,10 @@ type Message =
     | UpdateZvrCommand of UpdateZvrCommand
     | GetDocIntelCommand of GetDocIntelCommand
     | ZvrUpdatePostedEvent of ZvrUpdatePostedEvent
+    | UpsertInvoiceCustomerCommand of InvoiceCommand
+    | CreateInvoiceCommand of InvoiceCommand
+    | InvoicePostedEvent of InvoicePostedEvent
+    | InvoiceResultPostedEvent of InvoiceResultPostedEvent
 
 module Message =
 
@@ -204,6 +331,11 @@ module Message =
         | ZvrUpdatePostedEvent _ ->
             "ZvrUpdatePostedEvent"
 
+        | UpsertInvoiceCustomerCommand _ -> "UpsertInvoiceCustomerCommand"
+        | CreateInvoiceCommand _ -> "CreateInvoiceCommand"
+        | InvoicePostedEvent _ -> "InvoicePostedEvent"
+        | InvoiceResultPostedEvent _ -> "InvoiceResultPostedEvent"
+
     let payloadEncoder =
         function
         | UpdateZvrCommand x ->
@@ -214,6 +346,12 @@ module Message =
 
         | ZvrUpdatePostedEvent x ->
             ZvrUpdatePostedEvent.encoder x
+
+        | UpsertInvoiceCustomerCommand x
+        | CreateInvoiceCommand x -> InvoiceCommand.encoder x
+
+        | InvoicePostedEvent x -> InvoicePostedEvent.encoder x
+        | InvoiceResultPostedEvent x -> InvoiceResultPostedEvent.encoder x
 
     let payloadDecoder messageType : Decoder<Message> =
 
@@ -230,6 +368,18 @@ module Message =
         | "ZvrUpdatePostedEvent" ->
             ZvrUpdatePostedEvent.decoder
             |> Decode.map ZvrUpdatePostedEvent
+
+        | "UpsertInvoiceCustomerCommand" ->
+            InvoiceCommand.decoder |> Decode.map UpsertInvoiceCustomerCommand
+
+        | "CreateInvoiceCommand" ->
+            InvoiceCommand.decoder |> Decode.map CreateInvoiceCommand
+
+        | "InvoicePostedEvent" ->
+            InvoicePostedEvent.decoder |> Decode.map InvoicePostedEvent
+
+        | "InvoiceResultPostedEvent" ->
+            InvoiceResultPostedEvent.decoder |> Decode.map InvoiceResultPostedEvent
 
         | x ->
             Decode.fail $"Unknown messageType '{x}'"

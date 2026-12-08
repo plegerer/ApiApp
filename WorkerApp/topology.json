@@ -1,5 +1,8 @@
 {
   "Workers": [
+    { "Name": "UpsertInvoiceCustomerCommand", "IncomingQueue": "upsert-invoice-customer-command", "OutgoingQueue": "create-invoice-command", "ArchiveContainer": "create-invoice-command" },
+    { "Name": "CreateInvoiceCommand", "IncomingQueue": "create-invoice-command", "OutgoingQueue": "invoice-posted-event", "ArchiveContainer": "invoice-posted-event" },
+    { "Name": "InvoicePostedEvent", "IncomingQueue": "invoice-posted-event", "ArchiveContainer": "invoice-result-posted-event" },
     {
       "Name" : "ZvrImportRequest",
       "OutgoingQueue": "update-zvr-command",
@@ -18,5 +21,4 @@
     }
   ]
 }
-
 
